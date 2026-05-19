@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PathLab - 寻路算法实验室</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="brand-mark"></span>
+          <div>
+            <strong>PathLab</strong>
+            <small>C++ Pathfinding Visual Lab</small>
+          </div>
+        </div>
+
+        <section class="panel">
+          <p class="eyebrow">Algorithm</p>
+          <select id="algorithmSelect">
+            <option value="astar">A* Search</option>
+            <option value="dijkstra">Dijkstra</option>
+            <option value="bfs">Breadth-First Search</option>
+            <option value="greedy">Greedy Best-First</option>
+            <option value="bidirectional">Bidirectional BFS</option>
+            <option value="theta">Theta*</option>
+            <option value="weighted_astar">Weighted A*</option>
+          </select>
+          <div class="segmented">
+            <button class="active" data-tool="wall">墙</button>
+            <button data-tool="weight">权重</button>
+            <button data-tool="erase">擦除</button>
+            <button data-tool="start">起点</button>
+            <button data-tool="goal">终点</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <p class="eyebrow">Controls</p>
+          <div class="actions">
+            <button id="runButton" class="primary">运行</button>
+            <button id="pauseButton">暂停</button>
+            <button id="stepButton">单步</button>
+            <button id="resetButton">重置</button>
+          </div>
+          <label class="slider-label">
+            动画速度
+            <input id="speedInput" type="range" min="8" max="240" value="70" />
+          </label>
+          <label class="slider-label">
+            启发式权重 <strong id="weightValue">1.4</strong>
+            <input id="heuristicWeightInput" type="range" min="100" max="260" value="140" />
+          </label>
+          <div class="actions">
+            <button id="mazeButton">随机迷宫</button>
+            <button id="terrainButton">权重地形</button>
+            <button id="clearButton">清空地图</button>
+          </div>
+          <div class="actions">
+            <button id="compareButton">多算法对比</button>
+            <button id="exportButton">导出报告</button>
+          </div>
+        </section>
+
+        <section class="panel ai-control-panel">
+          <p class="eyebrow">AI Lab</p>
+          <select id="aiToneSelect">
+            <option value="teacher">新手导师</option>
+            <option value="interview">面试教练</option>
+            <option value="optimizer">性能优化师</option>
+            <option value="sharp">犀利吐槽</option>
+          </select>
+          <div class="actions">
+            <button id="aiReportButton">AI 战报</button>
+            <button id="aiInterviewButton">面试总结</button>
+          </div>
+          <button id="aiStepButton" class="wide-button">解释当前步骤</button>
+          <div id="aiStatusText" class="ai-status">本地 AI 代理待连接</div>
+        </section>
+
+        <section class="panel challenge-panel">
+          <p class="eyebrow">Challenge Lab</p>
+          <select id="scenarioSelect">
+            <option value="astar_showcase">A* Showcase</option>
+            <option value="greedy_trap">Greedy Trap</option>
+            <option value="weighted_corridor">Weighted Corridor</option>
+            <option value="bibfs_mirror">Bi-BFS Mirror</option>
+            <option value="theta_open">Theta* Open Field</option>
+          </select>
+          <div class="actions">
+            <button id="loadScenarioButton">加载场景</button>
+            <button id="runChallengeButton" class="primary">挑战对比</button>
+          </div>
+          <div id="challengeText" class="challenge-text">选择一个场景，观察不同算法在特定地图下的表现。</div>
+        </section>
+
+        <section class="panel legend">
+          <p class="eyebrow">Legend</p>
+          <span><i class="start"></i>起点</span>
+          <span><i class="goal"></i>终点</span>
+          <span><i class="open"></i>Open Set</span>
+          <span><i class="closed"></i>Closed Set</span>
+          <span><i class="path"></i>最终路径</span>
+          <span><i class="weight"></i>权重地形</span>
+        </section>
+      </aside>
+
+      <section class="stage">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Visual Trace</p>
+            <h1>寻路算法动态实验台</h1>
+          </div>
+          <div class="status-pill" id="statusText">等待运行</div>
+        </header>
+
+        <div class="canvas-wrap">
+          <canvas id="gridCanvas" width="1040" height="640"></canvas>
+          <div class="crosshair" id="hoverCell">x: -- y: --</div>
+        </div>
+
+        <section class="timeline">
+          <button id="backStepButton">上一帧</button>
+          <input id="timelineInput" type="range" min="0" max="0" value="0" />
+          <button id="forwardStepButton">下一帧</button>
+        </section>
+      </section>
+
+      <aside class="inspector">
+        <section class="panel metrics">
+          <p class="eyebrow">Metrics</p>
+          <div><span>执行步数</span><strong id="stepsMetric">0</strong></div>
+          <div><span>访问节点</span><strong id="visitedMetric">0</strong></div>
+          <div><span>路径长度</span><strong id="lengthMetric">0</strong></div>
+          <div><span>总代价</span><strong id="costMetric">0</strong></div>
+          <div><span>Open Set</span><strong id="openMetric">0</strong></div>
+          <div><span>Closed Set</span><strong id="closedMetric">0</strong></div>
+          <div><span>运行耗时</span><strong id="timeMetric">0ms</strong></div>
+          <div><span>最优性</span><strong id="optimalMetric">--</strong></div>
+        </section>
+
+        <section class="panel watch-panel">
+          <p class="eyebrow">Variable Watch</p>
+          <div class="watch-grid">
+            <span>当前节点</span><strong id="watchCurrent">--</strong>
+            <span>g 代价</span><strong id="watchG">--</strong>
+            <span>h 启发</span><strong id="watchH">--</strong>
+            <span>f 评分</span><strong id="watchF">--</strong>
+            <span>深度/步长</span><strong id="watchDepth">--</strong>
+            <span>动作</span><strong id="watchAction">等待运行</strong>
+          </div>
+        </section>
+
+        <section class="panel code-panel">
+          <p class="eyebrow">Pseudo Code</p>
+          <ol id="pseudoCode"></ol>
+        </section>
+
+        <section class="panel compare-panel">
+          <p class="eyebrow">Algorithm Race</p>
+          <div id="compareTable">
+            <span>点击“多算法对比”生成竞速报告。</span>
+          </div>
+        </section>
+
+        <section class="panel ai-report-panel">
+          <p class="eyebrow">AI Analysis</p>
+          <div id="aiReportOutput" class="ai-report-output">
+            <span>点击左侧“AI 战报”，让模型结合当前迷宫和算法数据自动分析。</span>
+          </div>
+        </section>
+
+        <section class="panel custom-panel">
+          <p class="eyebrow">Custom C++ Algorithm</p>
+          <div class="custom-editor">
+            <pre id="customLineNumbers">1</pre>
+            <textarea id="customCodeInput" spellcheck="false"></textarea>
+          </div>
+          <div class="actions">
+            <button id="runCustomButton" class="primary">运行自定义</button>
+            <button id="resetCustomButton">重置模板</button>
+          </div>
+          <button id="aiReviewCustomButton" class="wide-button">AI 评测自定义算法</button>
+          <div id="customResultText" class="custom-result">实现 customSearch 后运行，结果会进入可视化时间轴。</div>
+        </section>
+
+        <section class="panel log-panel">
+          <p class="eyebrow">Execution Log</p>
+          <div id="operationText">选择算法并点击运行。</div>
+          <div id="traceLog"></div>
+        </section>
+      </aside>
+    </main>
+
+    <button id="aiFab" class="ai-fab" aria-label="打开 AI 助教">AI</button>
+    <section id="aiChatPanel" class="ai-chat-panel" aria-label="AI 助教聊天窗口">
+      <header>
+        <div>
+          <strong>PathLab AI 助教</strong>
+          <small id="aiChatSubtitle">自动携带当前算法上下文</small>
+        </div>
+        <button id="aiCloseButton" aria-label="关闭 AI 助教">×</button>
+      </header>
+      <div id="aiChatMessages" class="ai-chat-messages">
+        <div class="ai-message assistant">我可以结合当前迷宫、算法指标和对比结果回答问题，也能帮你整理面试话术。</div>
+      </div>
+      <form id="aiChatForm" class="ai-chat-form">
+        <input id="aiChatInput" type="text" placeholder="问我：为什么 A* 更快？" autocomplete="off" />
+        <button type="submit">发送</button>
+      </form>
+    </section>
+
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>
